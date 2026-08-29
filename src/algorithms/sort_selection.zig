@@ -1,76 +1,82 @@
 const std = @import("std");
 const assert = std.debug.assert;
 const testing = std.testing;
+const swap = std.mem.swap;
 
-/// O(n²) time complexity
-pub fn selection_sort(comptime T: type, items: []T) void {
-    if (items.len <= 1) return;
+/// O(n^2)
+pub fn selection_sort(comptime T: type, xs: []T) void {
+    if (xs.len < 2) return;
 
-    for (0..items.len - 1) |i| {
-        var min_index = i;
-        for (i + 1..items.len) |j| {
-            if (items[j] < items[min_index]) {
-                min_index = j;
+    for (0..xs.len - 1) |i| {
+        var i_min = i;
+        for (i..xs.len) |j| {
+            if (xs[j] < xs[i_min]) i_min = j;
+        }
+        swap(T, &xs[i], &xs[i_min]);
+    }
+}
+
+test "example based" {
+    // @breakpoint();
+    {
+        var xs = [_]u32{ 5, 7, 2, 9, 10, 14, 6, 18, 4, 16, 17, 1, 20, 3, 8, 19, 13, 15, 12, 11 };
+        selection_sort(u32, &xs);
+        try testing.expectEqualSlices(
+            u32,
+            &.{ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 },
+            &xs,
+        );
+    }
+    {
+        var xs = [_]u32{ 7, 2, 5, 4, 1 };
+        selection_sort(u32, &xs);
+        try testing.expectEqualSlices(u32, &.{ 1, 2, 4, 5, 7 }, &xs);
+    }
+
+    {
+        var xs = [_]u32{10};
+        selection_sort(u32, &xs);
+        try testing.expectEqualSlices(u32, &.{10}, &xs);
+    }
+
+    {
+        var xs = [_]u32{};
+        selection_sort(u32, &xs);
+        try testing.expectEqualSlices(u32, &.{}, &xs);
+    }
+}
+
+test "fuzzing u32" {
+    try testing.fuzz({}, fuzz_test(u32).check, .{});
+}
+
+test "fuzzing i32" {
+    try testing.fuzz({}, fuzz_test(i32).check, .{});
+}
+
+test "fuzzing f32" {
+    try testing.fuzz({}, fuzz_test(f32).check, .{});
+}
+
+fn fuzz_test(comptime T: type) type {
+    return struct {
+        fn check(_: void, smith: *testing.Smith) !void {
+            while (!smith.eos()) {
+                const xs_len_max = 512;
+                const count = smith.valueRangeAtMost(u16, 0, xs_len_max);
+                var xs: [xs_len_max]T = undefined;
+                for (0..count) |i| {
+                    const rand = smith.value(T);
+                    xs[i] = if (std.math.isNan(rand)) 0 else rand;
+                }
+
+                selection_sort(T, xs[0..count]);
+
+                if (count == 0) continue;
+                for (0..count - 1) |i| {
+                    try testing.expect(xs[i] <= xs[i + 1]);
+                }
             }
         }
-
-        if (min_index != i) {
-            std.mem.swap(T, &items[i], &items[min_index]);
-        }
-    }
-}
-
-test selection_sort {
-    var array = [_]u8{ 5, 3, 4, 1, 2 };
-    selection_sort(u8, &array);
-
-    try testing.expectEqualSlices(u8, &[_]u8{ 1, 2, 3, 4, 5 }, &array);
-
-    var list = [_]u8{ 'p', 'o', 't', 'a', 't', 'o' };
-    selection_sort(u8, &list);
-
-    try testing.expectEqualSlices(
-        u8,
-        &[_]u8{ 'a', 'o', 'o', 'p', 't', 't' },
-        &list,
-    );
-}
-
-test "edge cases" {
-    var empty: [0]u8 = .{};
-    selection_sort(u8, &empty);
-
-    var single = [_]u8{42};
-    selection_sort(u8, &single);
-    try testing.expectEqual(42, single[0]);
-
-    var sorted = [_]u8{1, 2, 3, 4, 5};
-    selection_sort(u8, &sorted);
-    try testing.expectEqualSlices(u8, &[_]u8{1, 2, 3, 4, 5}, &sorted);
-
-    var reverse = [_]u8{5, 4, 3, 2, 1};
-    selection_sort(u8, &reverse);
-    try testing.expectEqualSlices(u8, &[_]u8{1, 2, 3, 4, 5}, &reverse);
-
-    var dupes = [_]u8{3, 1, 3, 2, 1};
-    selection_sort(u8, &dupes);
-    try testing.expectEqualSlices(u8, &[_]u8{1, 1, 2, 3, 3}, &dupes);
-}
-
-test "fuzzing multiple seeds" {
-    for (0..10) |seed| {
-        var prng: std.Random.DefaultPrng = .init(seed);
-        const random = prng.random();
-        var input: [100]u32 = undefined;
-
-        for (0..input.len) |i| {
-            input[i] = random.uintAtMost(u32, 1_000);
-        }
-
-        selection_sort(u32, &input);
-
-        for (0..input.len - 1) |i| {
-            try testing.expect(input[i] <= input[i + 1]);
-        }
-    }
+    };
 }

@@ -3,74 +3,77 @@ const assert = std.debug.assert;
 const testing = std.testing;
 
 /// O(n²) time complexity
-pub fn bubble_sort(comptime T: type, items: []T) void {
-    if (items.len == 0) return;
-    var swapped: bool = undefined;
-    for (0..items.len - 1) |i| {
-        swapped = false;
-        for (0..items.len - i - 1) |j| {
-            if (items[j] > items[j + 1]) {
-                std.mem.swap(T, &items[j], &items[j + 1]);
+pub fn bubble_sort(comptime T: type, xs: []T) void {
+    if (xs.len <= 1) return;
+
+    for (0..xs.len - 1) |i| {
+        var swapped = false;
+        for (0..xs.len - i - 1) |j| {
+            if (xs[j] > xs[j + 1]) {
+                std.mem.swap(T, &xs[j], &xs[j + 1]);
                 swapped = true;
             }
         }
 
-        if (!swapped) {
-            break;
-        }
+        if (!swapped) break;
     }
 }
 
-test bubble_sort {
-    var array = [_]u8{ 5, 3, 4, 1, 2 };
-    bubble_sort(u8, &array);
-
-    try testing.expectEqualSlices(u8, &[_]u8{ 1, 2, 3, 4, 5 }, &array);
-
-    var list = [_]u8{ 'p', 'o', 't', 'a', 't', 'o' };
-    bubble_sort(u8, &list);
-
-    try testing.expectEqualSlices(
-        u8,
-        &[_]u8{ 'a', 'o', 'o', 'p', 't', 't' },
-        &list,
-    );
-}
-
-test "edge cases" {
-    var empty: [0]u8 = .{};
-    bubble_sort(u8, &empty);
-    
-    var single = [_]u8{42};
-    bubble_sort(u8, &single);
-    try testing.expectEqual(42, single[0]);
-    
-    var sorted = [_]u8{1, 2, 3, 4, 5};
-    bubble_sort(u8, &sorted);
-    try testing.expectEqualSlices(u8, &[_]u8{1, 2, 3, 4, 5}, &sorted);
-    
-    var reverse = [_]u8{5, 4, 3, 2, 1};
-    bubble_sort(u8, &reverse);
-    try testing.expectEqualSlices(u8, &[_]u8{1, 2, 3, 4, 5}, &reverse);
-    
-    var dupes = [_]u8{3, 1, 3, 2, 1};
-    bubble_sort(u8, &dupes);
-    try testing.expectEqualSlices(u8, &[_]u8{1, 1, 2, 3, 3}, &dupes);
-}
-
-test "fuzzing multiple seeds" {
-    for (0..10) |seed| {
-        var random = std.Random.DefaultPrng.init(seed);
-        var input: [100]u32 = undefined;
-        
-        for (0..input.len) |i| {
-            input[i] = random.random().uintAtMost(u32, 1_000);
-        }
-        
-        bubble_sort(u32, &input);
-        
-        for (0..input.len - 1) |i| {
-            try testing.expect(input[i] <= input[i + 1]);
-        }
+test "example based" {
+    {
+        var xs = [_]u32{ 5, 7, 2, 9, 10, 14, 6, 18, 4, 16, 17, 1, 20, 3, 8, 19, 13, 15, 12, 11 };
+        bubble_sort(u32, &xs);
+        try testing.expectEqualSlices(
+            u32,
+            &.{ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 },
+            &xs,
+        );
     }
+
+    {
+        var xs = [_]u32{10};
+        bubble_sort(u32, &xs);
+        try testing.expectEqualSlices(u32, &.{10}, &xs);
+    }
+
+    {
+        var xs = [_]u32{};
+        bubble_sort(u32, &xs);
+        try testing.expectEqualSlices(u32, &.{}, &xs);
+    }
+}
+
+test "fuzzing u32" {
+    try testing.fuzz({}, fuzz_test(u32).check, .{});
+}
+
+test "fuzzing i32" {
+    try testing.fuzz({}, fuzz_test(i32).check, .{});
+}
+
+test "fuzzing f32" {
+    try testing.fuzz({}, fuzz_test(f32).check, .{});
+}
+
+fn fuzz_test(comptime T: type) type {
+    return struct {
+        fn check(_: void, smith: *testing.Smith) !void {
+            while (!smith.eos()) {
+                const xs_len_max = 512;
+                const count = smith.valueRangeAtMost(u16, 0, xs_len_max);
+                var xs: [xs_len_max]T = undefined;
+                for (0..count) |i| {
+                    const rand = smith.value(T);
+                    xs[i] = if (std.math.isNan(rand)) 0 else rand;
+                }
+
+                bubble_sort(T, xs[0..count]);
+
+                if (count == 0) continue;
+                for (0..count - 1) |i| {
+                    try testing.expect(xs[i] <= xs[i + 1]);
+                }
+            }
+        }
+    };
 }
