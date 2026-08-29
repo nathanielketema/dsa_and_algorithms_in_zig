@@ -7,74 +7,74 @@ const asc = std.sort.asc;
 
 const Error = error{TypeNotSupported};
 
-/// xs must be sorted!
-pub fn binary_search_iterative(comptime T: type, xs: []const T, target: T) !?usize {
+/// haystack must be sorted!
+pub fn binary_search_iterative(comptime T: type, haystack: []const T, needle: T) !?usize {
     switch (@typeInfo(T)) {
         .comptime_float, .comptime_int, .float, .int => {},
         else => return Error.TypeNotSupported,
     }
-    if (xs.len == 0) return null;
+    if (haystack.len == 0) return null;
 
     var lhs: usize = 0;
-    var rhs: usize = xs.len - 1;
+    var rhs: usize = haystack.len - 1;
     while (lhs < rhs) {
         const mid = lhs + @divFloor((rhs - lhs), 2);
-        if (xs[mid] >= target) {
+        if (needle <= haystack[mid]) {
             rhs = mid;
         } else lhs = mid + 1;
     }
-    return if (xs[lhs] == target) lhs else null;
+    return if (needle == haystack[lhs]) lhs else null;
 }
 
-pub fn binary_search_recursive(comptime T: type, xs: []const T, target: T) !?usize {
+pub fn binary_search_recursive(comptime T: type, haystack: []const T, needle: T) !?usize {
     switch (@typeInfo(T)) {
         .comptime_float, .comptime_int, .float, .int => {},
         else => return Error.TypeNotSupported,
     }
-    if (xs.len == 0) return null;
+    if (haystack.len == 0) return null;
 
     const lhs: usize = 0;
-    const rhs: usize = xs.len - 1;
-    return binary_search_recursive_helper(T, xs, target, lhs, rhs);
+    const rhs: usize = haystack.len - 1;
+    return binary_search_recursive_helper(T, haystack, needle, lhs, rhs);
 }
 
 fn binary_search_recursive_helper(
     comptime T: type,
-    xs: []const T,
-    target: T,
+    haystack: []const T,
+    needle: T,
     lhs: usize,
     rhs: usize,
 ) ?usize {
     if (lhs >= rhs) {
-        return if (xs[lhs] == target) lhs else null;
+        return if (haystack[lhs] == needle) lhs else null;
     }
 
     const mid = lhs + @divFloor((rhs - lhs), 2);
-    if (xs[mid] >= target) {
-        return binary_search_recursive_helper(T, xs, target, lhs, mid);
-    } else return binary_search_recursive_helper(T, xs, target, mid + 1, rhs);
+    if (haystack[mid] >= needle) {
+        return binary_search_recursive_helper(T, haystack, needle, lhs, mid);
+    } else return binary_search_recursive_helper(T, haystack, needle, mid + 1, rhs);
 }
 
 test {
     const T = struct {
-        pub fn check(comptime T: type, xs: []const T, x: T, want: ?usize) !void {
-            const xs_duped = try testing.allocator.dupe(T, xs);
-            defer testing.allocator.free(xs_duped);
+        pub fn check(comptime T: type, haystack: []const T, needle: T, want: ?usize) !void {
+            const haystack_duped = try testing.allocator.dupe(T, haystack);
+            defer testing.allocator.free(haystack_duped);
 
-            sort(T, xs_duped, {}, asc(T));
+            sort(T, haystack_duped, {}, asc(T));
 
-            const got_iteratively = try binary_search_iterative(T, xs_duped, x);
-            const got_recursively = try binary_search_recursive(T, xs_duped, x);
+            const got_iteratively = try binary_search_iterative(T, haystack_duped, needle);
+            const got_recursively = try binary_search_recursive(T, haystack_duped, needle);
             try testing.expectEqual(want, got_iteratively);
             try testing.expectEqual(want, got_recursively);
         }
 
-        pub fn check_error(comptime T: type, xs: []const T, x: T, want: Error) !void {
-            const xs_duped = try testing.allocator.dupe(T, xs);
-            defer testing.allocator.free(xs_duped);
+        pub fn check_error(comptime T: type, haystack: []const T, needle: T, want: Error) !void {
+            const haystack_duped = try testing.allocator.dupe(T, haystack);
+            defer testing.allocator.free(haystack_duped);
 
-            const got_iteratively = binary_search_iterative(T, xs_duped, x);
-            const got_recursively = binary_search_recursive(T, xs_duped, x);
+            const got_iteratively = binary_search_iterative(T, haystack_duped, needle);
+            const got_recursively = binary_search_recursive(T, haystack_duped, needle);
             try testing.expectError(want, got_iteratively);
             try testing.expectError(want, got_recursively);
         }
