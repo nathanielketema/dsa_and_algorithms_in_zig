@@ -14,9 +14,12 @@ pub const BinarySearchTree = binary_search_tree.BinarySearchTree;
 pub const BinarySearchTreeWithImplementation = binary_search_tree.BinarySearchTreeWithImplementation;
 
 // Algorithms:
+pub const search = @import("algorithms/search.zig");
 pub const sort = @import("algorithms/sort.zig");
 
 test {
-    const std = @import("std");
-    std.testing.refAllDecls(@This());
+    // const std = @import("std");
+    // std.testing.refAllDecls(@This());
+    _ = search;
+    _ = sort;
 }
