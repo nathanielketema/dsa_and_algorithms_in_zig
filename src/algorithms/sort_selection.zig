@@ -9,7 +9,7 @@ pub fn selection_sort(comptime T: type, xs: []T) void {
 
     for (0..xs.len - 1) |i| {
         var i_min = i;
-        for (i..xs.len) |j| {
+        for (i + 1..xs.len) |j| {
             if (xs[j] < xs[i_min]) i_min = j;
         }
         swap(T, &xs[i], &xs[i_min]);
