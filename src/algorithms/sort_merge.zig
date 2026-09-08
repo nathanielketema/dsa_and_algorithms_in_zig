@@ -5,7 +5,7 @@ const testing = std.testing;
 const Allocator = std.mem.Allocator;
 
 pub fn merge_sort_iterative(comptime T: type, gpa: Allocator, xs: []T) !void {
-    if (xs.len <= 1) return;
+    if (xs.len < 2) return;
 
     const scratch = try gpa.alloc(T, xs.len);
     defer gpa.free(scratch);
@@ -22,7 +22,7 @@ pub fn merge_sort_iterative(comptime T: type, gpa: Allocator, xs: []T) !void {
             const rhs = xs[mid..hi];
 
             if (rhs.len > 0) {
-                merge(T, lhs, rhs, scratch[lo..hi], xs[lo..hi]);
+                merge(T, lhs, rhs, xs[lo..hi], scratch[lo..hi]);
             }
         }
     }
@@ -31,7 +31,7 @@ pub fn merge_sort_iterative(comptime T: type, gpa: Allocator, xs: []T) !void {
 /// O(nlogn)
 /// No need to free memory
 pub fn merge_sort_recursive(comptime T: type, gpa: Allocator, xs: []T) !void {
-    if (xs.len <= 1) return;
+    if (xs.len < 2) return;
 
     const scratch = try gpa.alloc(T, xs.len);
     defer gpa.free(scratch);
@@ -54,12 +54,12 @@ fn merge_sort_helper(comptime T: type, xs: []T, scratch: []T) void {
 
     merge_sort_helper(T, lhs, scratch[0..mid]);
     merge_sort_helper(T, rhs, scratch[mid..]);
-    merge(T, lhs, rhs, scratch, xs);
+    merge(T, lhs, rhs, xs, scratch);
 }
 
-fn merge(comptime T: type, lhs: []T, rhs: []T, scratch: []T, xs_sorted: []T) void {
+fn merge(comptime T: type, lhs: []T, rhs: []T, xs: []T, scratch: []T) void {
     assert(lhs.len + rhs.len == scratch.len);
-    assert(xs_sorted.len == scratch.len);
+    assert(xs.len == scratch.len);
 
     @memcpy(scratch[0..lhs.len], lhs);
     @memcpy(scratch[lhs.len..], rhs);
@@ -70,21 +70,21 @@ fn merge(comptime T: type, lhs: []T, rhs: []T, scratch: []T, xs_sorted: []T) voi
 
     while (i < lhs.len and j < scratch.len) : (k += 1) {
         if (scratch[i] <= scratch[j]) {
-            xs_sorted[k] = scratch[i];
+            xs[k] = scratch[i];
             i += 1;
         } else {
-            xs_sorted[k] = scratch[j];
+            xs[k] = scratch[j];
             j += 1;
         }
     }
 
     while (i < lhs.len) : (k += 1) {
-        xs_sorted[k] = scratch[i];
+        xs[k] = scratch[i];
         i += 1;
     }
 
     while (j < scratch.len) : (k += 1) {
-        xs_sorted[k] = scratch[j];
+        xs[k] = scratch[j];
         j += 1;
     }
 }

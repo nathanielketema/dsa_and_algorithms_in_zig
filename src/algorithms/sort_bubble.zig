@@ -4,7 +4,7 @@ const testing = std.testing;
 
 /// O(n²) time complexity
 pub fn bubble_sort(comptime T: type, xs: []T) void {
-    if (xs.len <= 1) return;
+    if (xs.len < 2) return;
 
     for (0..xs.len - 1) |i| {
         var swapped = false;
@@ -14,7 +14,6 @@ pub fn bubble_sort(comptime T: type, xs: []T) void {
                 swapped = true;
             }
         }
-
         if (!swapped) break;
     }
 }

@@ -4,7 +4,7 @@ const testing = std.testing;
 
 /// O(n²) time complexity
 pub fn insertion_sort(comptime T: type, xs: []T) void {
-    if (xs.len <= 1) return;
+    if (xs.len < 2) return;
 
     for (1..xs.len) |i| {
         const key = xs[i];

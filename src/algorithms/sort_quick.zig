@@ -8,6 +8,7 @@ const insertion_sort = @import("sort_insertion.zig").insertion_sort;
 /// O(n^2), Omega(nlogn)
 pub fn quick_sort(comptime T: type, xs: []T) void {
     if (xs.len < 2) return;
+
     if (xs.len < 16) {
         insertion_sort(T, xs);
         return;
