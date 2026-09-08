@@ -9,6 +9,9 @@ pub const binary = struct {
 };
 
 test {
-    const std = @import("std");
-    std.testing.refAllDecls(@This());
+    _ = linear.iterative;
+    _ = linear.recursive;
+
+    _ = binary.iterative;
+    _ = binary.recursive;
 }

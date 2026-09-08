@@ -7,8 +7,12 @@ pub const merge = struct {
     pub const recursive = @import("sort_merge.zig").merge_sort_recursive;
     pub const iterative = @import("sort_merge.zig").merge_sort_iterative;
 };
+
 test {
-    const std = @import("std");
-    std.testing.refAllDecls(@This());
-    std.testing.refAllDecls(@This().merge);
+    _ = bubble;
+    _ = insertion;
+    _ = selection;
+    _ = quick;
+    _ = merge.iterative;
+    _ = merge.recursive;
 }
